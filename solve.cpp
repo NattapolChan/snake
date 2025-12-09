@@ -1,52 +1,4 @@
-#include <iostream>
-#include <vector>
-#include <algorithm>
-#include <stdio.h>
-#include <unistd.h>
-#include <termios.h>
-#include <sstream>
-#include <string>
-#include <cassert>
-
-const int EMPTY = 0;
-const int WALL = 2;
-const int EXIT = 3;
-const int APPLE = 4;
-
-struct Point {
-    int r, c;
-    bool operator==(const Point& other) const { return r == other.r && c == other.c; }
-    bool operator!=(const Point& other) const { return !(*this == other); }
-};
-
-static struct termios old_t, new_t;
-
-const std::vector<int> greenscale{
-    46, 47, 48, 49, 50, 51, 87, 123,
-    159, 195, 231, 230, 229, 228, 227, 226};
-
-void printRGB(int r, int g, int b, const std::string& txt) {
-    std::cout << "\033[38;2;" << r << ";" << g << ";" << b << "m" << txt << "\033[0m";
-}
-
-void init_termios(int echo) {
-    tcgetattr(0, &old_t);
-    new_t = old_t;
-    new_t.c_lflag &= ~ICANON;
-    if (echo) new_t.c_lflag |= ECHO;
-    else new_t.c_lflag &= ~ECHO;
-    tcsetattr(0, TCSANOW, &new_t);
-}
-
-void reset_termios() { tcsetattr(0, TCSANOW, &old_t); }
-
-char getch_(int echo) {
-    char ch;
-    init_termios(echo);
-    ch = getchar();
-    reset_termios();
-    return ch;
-}
+#include <header.hpp>
 
 void print_game(const std::vector<std::vector<int>>& grid, const std::vector<Point>& snake) {
     printf("\033[2J\033[H");
@@ -179,7 +131,9 @@ int process_move(char input, std::vector<std::vector<int>>& grid, std::vector<Po
     if (new_head.r < 0 || new_head.r >= grid.size() || 
         new_head.c < 0 || new_head.c >= grid[0].size()) return 0;
 
-    if (grid[new_head.r][new_head.c] == WALL) return 0;
+    auto it = std::find(snake.begin(), snake.end(), new_head);
+    if (grid[new_head.r][new_head.c] == WALL ||
+	it != snake.end()) return 0;
 
     bool eating_apple = (grid[new_head.r][new_head.c] == APPLE);
     
